@@ -72,9 +72,11 @@ async function resolveRoom(secret){
             const blob=await r.json(),data=blob.content?JSON.parse(atob(blob.content)):blob;
             const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(data.iv)},key,bytes(data.box));
             const {url,expires}=JSON.parse(new TextDecoder().decode(clear));
-            if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))continue;
+            if(!/^https:\/\/[a-z0-9-]+\.(?:trycloudflare\.com|ngrok-free\.dev)\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))continue;
             if(!(expires>Date.now())||tried.has(url))continue;
             tried.add(url);
+            // The first browser visit to ngrok requires a confirmation page.
+            if(new URL(url).hostname.endsWith('.ngrok-free.dev'))return url;
             const status=await fetch(url+'status',opts);
             if(status.ok&&(await status.json()).online)return url;
         }catch(e){if(e.name==='OperationError')rejected=true}
@@ -94,7 +96,9 @@ async function load(){
         const url=await resolveRoom(secret);
         duel.href=url;
         bot.href=url+'?bot=1';
-        statusText.textContent='Комната открыта. Выберите режим, а затем героя и минчика.';
+        statusText.textContent=new URL(url).hostname.endsWith('.ngrok-free.dev')?
+            'При первом входе ngrok попросит подтверждение. Нажмите «Visit Site», чтобы перейти в игру.':
+            'Комната открыта. Выберите режим, а затем героя и минчика.';
         duel.hidden=bot.hidden=false;
     }catch(error){
         statusText.textContent=error.message==='key'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Комната недоступна. Когда хозяин запустит игру, повторите попытку.';
