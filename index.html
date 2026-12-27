@@ -54,19 +54,33 @@ small{display:block;margin:20px auto 0;color:#8195a9;font-size:12px}
 const statusText=document.querySelector('#status'),duel=document.querySelector('#duel'),bot=document.querySelector('#bot'),retry=document.querySelector('#retry');
 const repo='andraw18/heroes-of-blocks-duel';
 function bytes(s){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))}
-async function read(){
+async function resolveRoom(secret){
     const t=Date.now();
-    const urls=['https://raw.githubusercontent.com/'+repo+'/room/room.json?t='+t,
-                'https://api.github.com/repos/'+repo+'/contents/room.json?ref=room&t='+t];
-    for(const url of urls){
+    const key=await crypto.subtle.importKey('raw',bytes(secret),'AES-GCM',false,['decrypt']);
+    // Raw file caches can briefly show the previous tunnel after a restart.
+    const sources=['https://api.github.com/repos/'+repo+'/contents/room.json?ref=room&t='+t,
+        'https://raw.githubusercontent.com/'+repo+'/room/room.json?t='+t,
+        'https://raw.githubusercontent.com/'+repo+'/refs/heads/room/room.json?t='+t];
+    const tried=new Set();
+    let rejected=false;
+    for(const source of sources){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+        const opts={cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'};
         try{
-            const r=await fetch(url,{cache:'no-store',credentials:'omit'});
+            const r=await fetch(source,opts);
             if(!r.ok)continue;
-            const data=await r.json();
-            return data.content?JSON.parse(atob(data.content)):data;
-        }catch{}
+            const blob=await r.json(),data=blob.content?JSON.parse(atob(blob.content)):blob;
+            const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(data.iv)},key,bytes(data.box));
+            const {url,expires}=JSON.parse(new TextDecoder().decode(clear));
+            if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))continue;
+            if(!(expires>Date.now())||tried.has(url))continue;
+            tried.add(url);
+            const status=await fetch(url+'status',opts);
+            if(status.ok&&(await status.json()).online)return url;
+        }catch(e){if(e.name==='OperationError')rejected=true}
+        finally{clearTimeout(timer)}
     }
-    throw Error('unavailable');
+    throw Error(rejected&&!tried.size?'key':'offline');
 }
 async function load(){
     duel.hidden=bot.hidden=retry.hidden=true;
@@ -77,20 +91,13 @@ async function load(){
     }
     statusText.textContent='Проверяем приглашение…';
     try{
-        const data=await read();
-        const key=await crypto.subtle.importKey('raw',bytes(secret),'AES-GCM',false,['decrypt']);
-        const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(data.iv)},key,bytes(data.box));
-        const {url,expires}=JSON.parse(new TextDecoder().decode(clear));
-        if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))throw Error('unknown');
-        if(!(expires>Date.now()))throw Error('expired');
-        const res=await fetch(url+'status',{cache:'no-store',credentials:'omit'});
-        if(!res.ok||!(await res.json()).online)throw Error('offline');
+        const url=await resolveRoom(secret);
         duel.href=url;
         bot.href=url+'?bot=1';
         statusText.textContent='Комната открыта. Выберите режим, а затем героя и минчика.';
         duel.hidden=bot.hidden=false;
     }catch(error){
-        statusText.textContent=error.name==='OperationError'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Комната недоступна. Когда хозяин запустит игру, повторите попытку.';
+        statusText.textContent=error.message==='key'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Комната недоступна. Когда хозяин запустит игру, повторите попытку.';
         retry.hidden=false;
     }
 }
