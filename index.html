@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Heroes of Blocks · Дуэль 1×1</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050607;color:#f8fbff;font:16px/1.35 system-ui,sans-serif;--ice:#8ed6ff;--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+main{min-height:100svh;display:grid;place-content:center;justify-items:center;padding:24px max(20px,env(safe-area-inset-left));text-align:center}
+section{width:min(420px,89vw)}
+header{display:flex;align-items:center;justify-content:center;gap:11px;font:bold 16px/1.2 'Courier New',monospace;letter-spacing:1.6px}
+.logo{width:26px;height:17px;background:var(--ice);clip-path:polygon(0 53%,34% 53%,34% 0,66% 0,66% 53%,100% 53%,100% 100%,0 100%)}
+svg{display:block;width:100%;margin:12px auto 0}
+h1{font-size:clamp(38px,7vw,56px);line-height:1;font-weight:950;letter-spacing:-.055em;margin:4px 0 16px;text-transform:uppercase}
+h1 span{color:var(--ice)}
+p{font-size:15px;color:#b0becd;text-wrap:balance;margin:0 auto 24px;min-height:2.7em}
+a,button{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:12px 20px;margin-top:10px;font:800 16px system-ui;text-decoration:none;text-transform:uppercase;clip-path:var(--cut);border:0;background:#242a33;color:white;cursor:pointer;touch-action:manipulation}
+a:first-of-type{background:var(--ice);color:#07141e}a:hover,button:hover,a:focus-visible,button:focus-visible{background:white;color:#101721}
+[hidden]{display:none!important}
+small{display:block;margin:20px auto 0;color:#8195a9;font-size:12px}
+@media (orientation:landscape) and (max-height:520px){main{grid-template-columns:38% 52%;gap:4%;align-items:center;padding-block:12px}section{width:100%}h1{font-size:32px;margin:0 0 10px}p{margin-bottom:14px;font-size:14px}small{margin-top:10px}a,button{font-size:14px;min-height:42px}header{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<section>
+<header><i class="logo"></i> HEROES OF BLOCKS</header>
+<svg viewBox="0 0 420 184" aria-hidden="true">
+<defs>
+ <g id="block"><path fill="currentColor" d="M0 10 20 0 40 10 40 33 20 43 0 33Z"/><path fill="#fff" opacity=".34" d="M0 10 20 0 40 10 20 20Z"/><path fill="#020914" opacity=".35" d="M20 20 40 10 40 33 20 43Z"/></g>
+ <g id="piece"><use href="#block" x="48" y="46"/><use href="#block" x="69" y="57"/><use href="#block" x="90" y="68"/><use href="#block" x="69" y="33"/><use href="#block" x="111" y="79"/><use href="#block" x="90" y="92"/><use href="#block" x="69" y="81"/></g>
+ <g id="floor" color="#273445"><use href="#block" x="11" y="94"/><use href="#block" x="32" y="105"/><use href="#block" x="53" y="116"/><use href="#block" x="74" y="127"/><use href="#block" x="95" y="116"/><use href="#block" x="116" y="105"/></g>
+</defs>
+<use href="#floor"/><use href="#floor" transform="translate(420) scale(-1 1)"/>
+<use href="#piece" color="#29aff9"/><use href="#piece" transform="translate(420) scale(-1 1)" color="#ff6a3c"/>
+<use href="#block" color="#8feaff" transform="translate(130 42) scale(.38)"/><use href="#block" color="#ffbc65" transform="translate(365 37) scale(.4)"/>
+<use href="#block" color="#3886b2" transform="translate(28 78) scale(.21)"/><use href="#block" color="#e54a23" transform="translate(267 68) scale(.24)"/>
+<path fill="#f3f6fa" d="M178 78h8v17h5v6h6v-6h5V78h8v21h-6v6h-6v6h-9v-6h-6v-6h-5zm42 0h23v7h-21v6h16v5h5v10h-5v5h-24v-7h21v-6h-16v-5h-5V83h6z"/>
+</svg>
+</section>
+<section>
+<h1>Дуэль <span>1×1</span></h1>
+<p id="status" role="status">Проверяем приглашение…</p>
+<a id="duel" hidden>Играть с другом</a>
+<a id="bot" hidden>Сыграть с ботом</a>
+<button id="retry" hidden>Проверить ещё раз</button>
+<small>На телефоне поверните экран горизонтально</small>
+</section>
+</main>
+<script>
+const statusText=document.querySelector('#status'),duel=document.querySelector('#duel'),bot=document.querySelector('#bot'),retry=document.querySelector('#retry');
+const repo='andraw18/heroes-of-blocks-duel';
+function bytes(s){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))}
+async function read(){
+    const t=Date.now();
+    const urls=['https://raw.githubusercontent.com/'+repo+'/room/room.json?t='+t,
+                'https://api.github.com/repos/'+repo+'/contents/room.json?ref=room&t='+t];
+    for(const url of urls){
+        try{
+            const r=await fetch(url,{cache:'no-store',credentials:'omit'});
+            if(!r.ok)continue;
+            const data=await r.json();
+            return data.content?JSON.parse(atob(data.content)):data;
+        }catch{}
+    }
+    throw Error('unavailable');
+}
+async function load(){
+    duel.hidden=bot.hidden=retry.hidden=true;
+    const secret=location.hash.slice(1);
+    if(!/^[a-zA-Z0-9_-]{43}$/.test(secret)){
+        statusText.textContent='Чтобы войти, откройте полную ссылку от хозяина комнаты.';
+        return;
+    }
+    statusText.textContent='Проверяем приглашение…';
+    try{
+        const data=await read();
+        const key=await crypto.subtle.importKey('raw',bytes(secret),'AES-GCM',false,['decrypt']);
+        const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(data.iv)},key,bytes(data.box));
+        const {url,expires}=JSON.parse(new TextDecoder().decode(clear));
+        if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))throw Error('unknown');
+        if(!(expires>Date.now()))throw Error('expired');
+        const res=await fetch(url+'status',{cache:'no-store',credentials:'omit'});
+        if(!res.ok||!(await res.json()).online)throw Error('offline');
+        duel.href=url;
+        bot.href=url+'?bot=1';
+        statusText.textContent='Комната открыта. Выберите режим, а затем героя и минчика.';
+        duel.hidden=bot.hidden=false;
+    }catch(error){
+        statusText.textContent=error.name==='OperationError'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Комната недоступна. Когда хозяин запустит игру, повторите попытку.';
+        retry.hidden=false;
+    }
+}
+retry.onclick=load;
+window.addEventListener('hashchange',load);
+window.addEventListener('pageshow',e=>{if(e.persisted)load()});
+load();
+</script>
+</body>
+</html>
