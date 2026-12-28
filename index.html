@@ -260,18 +260,15 @@ async function resolveRoom(secret){
             if(!/^https:\/\/[a-z0-9-]+\.(?:trycloudflare\.com|ngrok-free\.dev)\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))continue;
             if(!(expires>Date.now())||tried.has(url))continue;
             tried.add(url);
-            // The API gives us the current authenticated invite. Avoid a
-            // second cross-origin request before the user can launch the game.
-            if(source===sources[0] || new URL(url).hostname.endsWith('.ngrok-free.dev'))return url;
-            // Raw mirrors can lag after a tunnel change. Prefer a live one
-            // but still let a slow phone open a valid, unexpired invitation.
+            // The Mac can restart while a previously issued link is still valid.
+            // ngrok may show a first-visit interstitial before allowing CORS.
+            if(new URL(url).hostname.endsWith('.ngrok-free.dev'))return url;
             const status=await fetch(url+'status',opts);
             if(status.ok&&(await status.json()).online)return url;
         }catch(e){if(e.name==='OperationError')rejected=true}
         finally{clearTimeout(timer)}
     }
-    if(tried.size)return tried.values().next().value;
-    throw Error(rejected?'key':'offline');
+    throw Error(!tried.size&&rejected?'key':'offline');
 }
 async function load(){
     const direct=new URLSearchParams(location.search).get('play')==='1';
@@ -300,7 +297,7 @@ async function load(){
         duel.hidden=play.hidden=false;
     }catch(error){
         loader.hidden=true;
-        statusText.textContent=error.message==='key'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Сервер пока недоступен. Попробуйте ещё раз, когда хозяин запустит игру.';
+        statusText.textContent=error.message==='key'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Сервер игры пока не отвечает. Попробуйте ещё раз через минуту.';
         retry.hidden=false;
     }
 }
