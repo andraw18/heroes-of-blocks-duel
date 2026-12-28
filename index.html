@@ -189,7 +189,10 @@ async function resolveRoom(secret){
     }
     throw Error(!tried.size&&rejected?'key':'offline');
 }
-async function load(){
+let retryTimer,requestId=0;
+async function load(attempt=0){
+    clearTimeout(retryTimer);
+    const id=++requestId;
     const direct=new URLSearchParams(location.search).get('play')==='1';
     duel.hidden=play.hidden=retry.hidden=true;
     loader.hidden=true;
@@ -198,10 +201,11 @@ async function load(){
         statusText.textContent='Чтобы войти, откройте полную ссылку от хозяина комнаты.';
         return;
     }
-    if(direct)connecting();
+    if(direct&&!attempt)connecting();
     statusText.textContent='Проверяем приглашение…';
     try{
         const url=await resolveRoom(secret);
+        if(id!==requestId)return;
         duel.href=url;
         play.href=url+'?play=1';
         if(direct){
@@ -215,16 +219,26 @@ async function load(){
             'Игра доступна. Выберите режим, героя и минчика.';
         duel.hidden=play.hidden=false;
     }catch(error){
+        if(id!==requestId)return;
         loader.hidden=true;
-        statusText.textContent=error.message==='key'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Сервер игры пока не отвечает. Попробуйте ещё раз через минуту.';
         retry.hidden=false;
+        if(error.message==='key'){
+            statusText.textContent='Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.';
+        }else if(attempt<8){
+            const delay=Math.min(60,10*2**attempt);
+            statusText.textContent='Сервер игры пока не отвечает. Повторим попытку через '+delay+' с.';
+            retryTimer=setTimeout(()=>load(attempt+1),delay*1000);
+        }else{
+            statusText.textContent='Сервер игры пока не отвечает. Проверьте связь с хозяином игры.';
+        }
     }
 }
 for(const link of [play,duel])link.addEventListener('click',e=>{
     if(!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)connecting();
 });
-retry.onclick=load;
-window.addEventListener('hashchange',load);
+retry.onclick=()=>load();
+window.addEventListener('hashchange',()=>load());
+window.addEventListener('online',()=>{if(!retry.hidden)load()});
 window.addEventListener('pageshow',e=>{if(e.persisted)load()});
 load();
 </script>
