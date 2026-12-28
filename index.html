@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Heroes of Blocks · Дуэль 1×1</title>
+<title>Heroes of Blocks · Вход в игру</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050607;color:#f8fbff;font:16px/1.35 system-ui,sans-serif;--ice:#8ed6ff;--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
@@ -27,7 +27,7 @@ small{display:block;margin:20px auto 0;color:#8195a9;font-size:12px}
 <body>
 <main>
 <section>
-<header><i class="logo"></i> HEROES OF BLOCKS</header>
+<header><i class="logo"></i> БАШНЯ · ДУЭЛИ · 5×5</header>
 <svg viewBox="0 0 420 184" aria-hidden="true">
 <defs>
  <g id="block"><path fill="currentColor" d="M0 10 20 0 40 10 40 33 20 43 0 33Z"/><path fill="#fff" opacity=".34" d="M0 10 20 0 40 10 20 20Z"/><path fill="#020914" opacity=".35" d="M20 20 40 10 40 33 20 43Z"/></g>
@@ -42,16 +42,16 @@ small{display:block;margin:20px auto 0;color:#8195a9;font-size:12px}
 </svg>
 </section>
 <section>
-<h1>Дуэль <span>1×1</span></h1>
+<h1>Heroes <span>of Blocks</span></h1>
 <p id="status" role="status">Проверяем приглашение…</p>
-<a id="duel" hidden>Играть с другом</a>
-<a id="bot" hidden>Сыграть с ботом</a>
+<a id="play" hidden>Открыть игру</a>
+<a id="duel" hidden>Войти в дуэль с хозяином</a>
 <button id="retry" hidden>Проверить ещё раз</button>
 <small>На телефоне поверните экран горизонтально</small>
 </section>
 </main>
 <script>
-const statusText=document.querySelector('#status'),duel=document.querySelector('#duel'),bot=document.querySelector('#bot'),retry=document.querySelector('#retry');
+const statusText=document.querySelector('#status'),duel=document.querySelector('#duel'),play=document.querySelector('#play'),retry=document.querySelector('#retry');
 const repo='andraw18/heroes-of-blocks-duel';
 function bytes(s){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))}
 async function resolveRoom(secret){
@@ -85,7 +85,7 @@ async function resolveRoom(secret){
     throw Error(rejected&&!tried.size?'key':'offline');
 }
 async function load(){
-    duel.hidden=bot.hidden=retry.hidden=true;
+    duel.hidden=play.hidden=retry.hidden=true;
     const secret=location.hash.slice(1);
     if(!/^[a-zA-Z0-9_-]{43}$/.test(secret)){
         statusText.textContent='Чтобы войти, откройте полную ссылку от хозяина комнаты.';
@@ -95,13 +95,13 @@ async function load(){
     try{
         const url=await resolveRoom(secret);
         duel.href=url;
-        bot.href=url+'?bot=1';
+        play.href=url+'?play=1';
         statusText.textContent=new URL(url).hostname.endsWith('.ngrok-free.dev')?
-            'При первом входе ngrok попросит подтверждение. Нажмите «Visit Site», чтобы перейти в игру.':
-            'Комната открыта. Выберите режим, а затем героя и минчика.';
-        duel.hidden=bot.hidden=false;
+            'Если появится окно ngrok, нажмите «Visit Site».':
+            'Игра доступна. Выберите режим, героя и минчика.';
+        duel.hidden=play.hidden=false;
     }catch(error){
-        statusText.textContent=error.message==='key'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Комната недоступна. Когда хозяин запустит игру, повторите попытку.';
+        statusText.textContent=error.message==='key'?'Приглашение изменилось. Попросите хозяина поделиться новой ссылкой.':'Сервер пока недоступен. Попробуйте ещё раз, когда хозяин запустит игру.';
         retry.hidden=false;
     }
 }
