@@ -64,7 +64,7 @@ async function resolveRoom(secret){
     const tried=new Set();
     let rejected=false;
     for(const source of sources){
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
         const opts={cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'};
         try{
             const r=await fetch(source,opts);
@@ -75,14 +75,18 @@ async function resolveRoom(secret){
             if(!/^https:\/\/[a-z0-9-]+\.(?:trycloudflare\.com|ngrok-free\.dev)\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))continue;
             if(!(expires>Date.now())||tried.has(url))continue;
             tried.add(url);
-            // The first browser visit to ngrok requires a confirmation page.
-            if(new URL(url).hostname.endsWith('.ngrok-free.dev'))return url;
+            // The API gives us the current authenticated invite. Avoid a
+            // second cross-origin request before the user can launch the game.
+            if(source===sources[0] || new URL(url).hostname.endsWith('.ngrok-free.dev'))return url;
+            // Raw mirrors can lag after a tunnel change. Prefer a live one
+            // but still let a slow phone open a valid, unexpired invitation.
             const status=await fetch(url+'status',opts);
             if(status.ok&&(await status.json()).online)return url;
         }catch(e){if(e.name==='OperationError')rejected=true}
         finally{clearTimeout(timer)}
     }
-    throw Error(rejected&&!tried.size?'key':'offline');
+    if(tried.size)return tried.values().next().value;
+    throw Error(rejected?'key':'offline');
 }
 async function load(){
     duel.hidden=play.hidden=retry.hidden=true;
