@@ -176,7 +176,7 @@ async function resolveRoom(secret){
             const blob=await r.json(),data=blob.content?JSON.parse(atob(blob.content)):blob;
             const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(data.iv)},key,bytes(data.box));
             const {url,expires}=JSON.parse(new TextDecoder().decode(clear));
-            if(!/^https:\/\/[a-z0-9-]+\.(?:trycloudflare\.com|ngrok-free\.dev)\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))continue;
+            if(!/^https:\/\/[a-z0-9-]+\.(?:trycloudflare\.com|ngrok-free\.dev|app\.lhr\.life)\/d\/[A-Za-z0-9_-]{32}\/$/.test(url))continue;
             if(!(expires>Date.now())||tried.has(url))continue;
             tried.add(url);
             // The Mac can restart while a previously issued link is still valid.
