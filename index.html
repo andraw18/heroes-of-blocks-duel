@@ -89,6 +89,7 @@ async function resolveRoom(secret){
     throw Error(rejected?'key':'offline');
 }
 async function load(){
+    const direct=new URLSearchParams(location.search).get('play')==='1';
     duel.hidden=play.hidden=retry.hidden=true;
     const secret=location.hash.slice(1);
     if(!/^[a-zA-Z0-9_-]{43}$/.test(secret)){
@@ -100,6 +101,12 @@ async function load(){
         const url=await resolveRoom(secret);
         duel.href=url;
         play.href=url+'?play=1';
+        if(direct){
+            statusText.textContent='Открываем главное меню…';
+            play.hidden=false;
+            location.replace(play.href);
+            return;
+        }
         statusText.textContent=new URL(url).hostname.endsWith('.ngrok-free.dev')?
             'Если появится окно ngrok, нажмите «Visit Site».':
             'Игра доступна. Выберите режим, героя и минчика.';
